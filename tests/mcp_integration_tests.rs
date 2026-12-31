@@ -12,7 +12,6 @@ use rmcp::{
     object,
     transport::TokioChildProcess,
 };
-use std::borrow::Cow;
 use tempfile::TempDir;
 use tokio::process::Command;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
@@ -42,12 +41,7 @@ async fn call_tool(
     args: JsonObject,
 ) -> Result<rmcp::model::CallToolResult> {
     Ok(client
-        .call_tool(CallToolRequestParams {
-            meta: None,
-            name: Cow::from(name.to_string()),
-            arguments: Some(args),
-            task: None,
-        })
+        .call_tool(CallToolRequestParams::new(name.to_owned()).with_arguments(args))
         .await?)
 }
 
@@ -84,7 +78,9 @@ async fn test_server_initialization() -> Result<()> {
 
     let info = client.peer_info().expect("No peer info");
     assert_eq!(info.server_info.name, "music-chore");
-    assert!(info.server_info.version.starts_with("0.4."));
+    assert_eq!(info.server_info.version, env!("CARGO_PKG_VERSION"));
+    assert!(info.capabilities.prompts.is_some());
+    assert!(info.capabilities.tools.is_some());
 
     shutdown(client).await
 }
@@ -573,12 +569,7 @@ async fn test_error_invalid_tool() -> Result<()> {
     let client = spawn_client().await?;
 
     let err = client
-        .call_tool(CallToolRequestParams {
-            meta: None,
-            name: "nonexistent_tool".into(),
-            arguments: Some(object!({})),
-            task: None,
-        })
+        .call_tool(CallToolRequestParams::new("nonexistent_tool").with_arguments(object!({})))
         .await
         .expect_err("Expected error");
 
@@ -713,17 +704,15 @@ async fn test_validate_empty_directory() -> Result<()> {
 async fn test_validate_nested_directory() -> Result<()> {
     let client = spawn_client().await?;
 
-    let result = client
-        .call_tool(CallToolRequestParams {
-            meta: None,
-            name: "validate_library".into(),
-            arguments: Some(object!({
-                "path": "tests/fixtures/flac/nested",
-                "json_output": false
-            })),
-            task: None,
-        })
-        .await?;
+    let result = call_tool(
+        &client,
+        "validate_library",
+        object!({
+            "path": "tests/fixtures/flac/nested",
+            "json_output": false
+        }),
+    )
+    .await?;
 
     assert_ok(&result);
 

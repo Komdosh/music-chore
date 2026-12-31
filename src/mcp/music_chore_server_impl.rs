@@ -22,7 +22,6 @@ use crate::mcp::prompts::{
     listen_now_prompt, metadata_cleanup_guide_prompt, web_perfect_match_prompt,
 };
 use crate::presentation::cli::commands::validate_path;
-use rmcp::model::PromptMessageContent;
 use rmcp::{
     ErrorData as McpError, ErrorData,
     handler::server::wrapper::Parameters,
@@ -44,26 +43,15 @@ pub(crate) fn to_json_call_response<T: serde::Serialize>(
 
 /// Build a single-message `GetPromptResult` addressed to the user.
 fn user_prompt(text: String) -> GetPromptResult {
-    GetPromptResult {
-        description: None,
-        messages: vec![PromptMessage {
-            role: PromptMessageRole::User,
-            content: PromptMessageContent::Text { text },
-        }],
-    }
+    GetPromptResult::new(vec![PromptMessage::new_text(PromptMessageRole::User, text)])
 }
 
 /// Build an error `GetPromptResult` addressed from the assistant.
 fn error_prompt(e: ErrorData) -> Result<GetPromptResult, ErrorData> {
-    Ok(GetPromptResult {
-        description: None,
-        messages: vec![PromptMessage {
-            role: PromptMessageRole::Assistant,
-            content: PromptMessageContent::Text {
-                text: e.to_string(),
-            },
-        }],
-    })
+    Ok(GetPromptResult::new(vec![PromptMessage::new_text(
+        PromptMessageRole::Assistant,
+        e.to_string(),
+    )]))
 }
 
 // ─── Core implementation ─────────────────────────────────────────────────────
@@ -446,6 +434,7 @@ mod tests {
     use crate::mcp::params::ScanDirectoryParams;
     use crate::mcp::prompt_handler_requests::{ListenNowParams, WebMatchParams};
     use rmcp::handler::server::wrapper::Parameters;
+    use rmcp::model::PromptMessageContent;
     use serde::Serialize;
 
     #[derive(Serialize)]
