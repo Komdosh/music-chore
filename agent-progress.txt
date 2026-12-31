@@ -1,7 +1,11 @@
 Music Library Organizer - Agent Progress Log
 =========================================
 
-Latest Session: 2026-02-03 (continued)
+## MCP dependency update
+
+The server and integration tests use rmcp 1.2 constructors. The initialization test checks the package version and both tool and prompt capabilities.
+
+## 2026-02-03 (continued)
 Agent Role: Staff Rust Engineer
 
 ## 🎯 Today's Session: CUE File Generation & Refactoring

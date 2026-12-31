@@ -30,18 +30,17 @@ impl Default for MusicChoreServer {
 #[prompt_handler]
 impl ServerHandler for MusicChoreServer {
     fn get_info(&self) -> ServerInfo {
-        ServerInfo {
-            protocol_version: ProtocolVersion::V_2024_11_05,
-            capabilities: ServerCapabilities::builder()
+        ServerInfo::new(
+            ServerCapabilities::builder()
                 .enable_tools()
                 .enable_prompts()
                 .build(),
-            server_info: Implementation {
-                name: "music-chore".into(),
-                version: env!("CARGO_PKG_VERSION").into(),
-                ..Default::default()
-            },
-            instructions: Some("Music Chore CLI - Music library metadata management tool".into()),
-        }
+        )
+        .with_protocol_version(ProtocolVersion::V_2024_11_05)
+        .with_server_info(Implementation::new(
+            "music-chore",
+            env!("CARGO_PKG_VERSION"),
+        ))
+        .with_instructions("Music Chore CLI - Music library metadata management tool")
     }
 }
